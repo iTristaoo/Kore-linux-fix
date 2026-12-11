@@ -74,3 +74,19 @@ def test_model_fallback_includes_xdg_data_drafts(
     paths = model_fallback._draft_db_paths()
 
     assert tmp_path / "opencode" / "drafts.sqlite" in paths
+
+
+def test_restore_host_library_path_drops_bundle_dir(monkeypatch, tmp_path) -> None:
+    import kore_common
+
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    env = {"LD_LIBRARY_PATH": f"{tmp_path}:/usr/lib", "LD_LIBRARY_PATH_ORIG": "/usr/lib"}
+    assert kore_common.restore_host_library_path(env) is True
+    assert env == {"LD_LIBRARY_PATH": "/usr/lib"}
+    env = {"LD_LIBRARY_PATH": str(tmp_path)}
+    assert kore_common.restore_host_library_path(env) is True
+    assert env == {}
+    env = {"LD_LIBRARY_PATH": f"/opt/x:{tmp_path}"}
+    kore_common.restore_host_library_path(env)
+    assert env == {"LD_LIBRARY_PATH": "/opt/x"}

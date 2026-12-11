@@ -48,9 +48,15 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['pytest', 'unittest', 'webview', 'pythonnet', 'clr_loader', 'numpy', 'pandas', 'tkinter', '_tkinter'],
+    excludes=['pytest', 'unittest', 'webview', 'pythonnet', 'clr_loader', 'numpy', 'pandas', 'tkinter', '_tkinter', 'readline'],
     noarchive=False,
 )
+
+if not IS_WINDOWS:
+    # Host shells (bash wrappers) must never resolve these from the bundle: the
+    # copy comes from the build machine's distro and breaks on others.
+    _host_only = ('libreadline.', 'libhistory.', 'libncurses', 'libtinfo.')
+    a.binaries = [b for b in a.binaries if not Path(b[0]).name.startswith(_host_only)]
 
 pyz = PYZ(a.pure)
 

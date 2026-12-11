@@ -14,6 +14,39 @@ import threading
 import time
 from typing import Any
 
+
+def restore_host_library_path(environ: dict[str, str] | None = None) -> bool:
+    """Undo the PyInstaller bootloader's LD_LIBRARY_PATH for child processes.
+
+    The frozen backend runs with its own bundle directory first in
+    LD_LIBRARY_PATH, so the dynamic loader of every child (bash wrappers, curl,
+    tor, Electron...) would pick the bundled libreadline/libncurses built against
+    another distro's glibc and die at startup. Only the bundle entry is removed.
+    """
+    env = os.environ if environ is None else environ
+    if os.name == "nt" or not getattr(sys, "frozen", False):
+        return False
+    if "LD_LIBRARY_PATH_ORIG" in env:
+        original = env.pop("LD_LIBRARY_PATH_ORIG")
+        if original:
+            env["LD_LIBRARY_PATH"] = original
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+        return True
+    bundle = getattr(sys, "_MEIPASS", "")
+    current = env.get("LD_LIBRARY_PATH", "")
+    if bundle and current:
+        kept = [p for p in current.split(":") if p and os.path.realpath(p) != os.path.realpath(bundle)]
+        if kept:
+            env["LD_LIBRARY_PATH"] = ":".join(kept)
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+        return True
+    return False
+
+
+restore_host_library_path()
+
 APP_NAME = "Kore"
 VERSION = "1.0.15"
 
