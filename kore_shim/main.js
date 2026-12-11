@@ -15,7 +15,7 @@
 //   <electron|runtime> <app-path> [args do app]
 const path = require('path');
 const fs = require('fs');
-const { app } = require('electron');
+const { app, BrowserWindow } = require('electron');
 const { pathToFileURL } = require('url');
 
 const REAL_APP = process.env.KORE_REAL_APP || '';
@@ -197,7 +197,24 @@ if (!REAL_APP || !fs.existsSync(REAL_APP)) {
 
   start();
 
+  // Marca: o app real intitula as janelas "OpenCode"; mostrar "Kore".
+  try {
+    app.setName('Kore');
+  } catch (_) {}
+  const brandTitle = (title) => {
+    const t = String(title || '').trim();
+    return !t ? 'Kore' : t.replace(/OpenCode/g, 'Kore');
+  };
+
   app.on('web-contents-created', (_event, wc) => {
+    wc.on('page-title-updated', (event, title) => {
+      try {
+        const win = BrowserWindow.fromWebContents(wc);
+        if (!win || win.isDestroyed()) return;
+        event.preventDefault();
+        win.setTitle(brandTitle(title));
+      } catch (_) {}
+    });
     // A document navigation (F5, DevTools reload, location.reload) reuses the
     // same WebContents and starts a new JS context. The "already injected"
     // marker must be cleared or the new page would load without the loader.
